@@ -1,6 +1,6 @@
 # FND-01: uruchamialny fundament SportivoApi
 
-Status: propozycja techniczna do przeglądu, nie implementacja. Źródło: brief §1, §2, §6, §9–§12 i dyspozycja „Najpierw API”. Cel: pierwszy wąski PR, który można uruchomić i zrecenzować bez konta płatnego, bez projektowania całego IAM. Jako wykonawca chcę uruchomić jeden host, bezpiecznie sprawdzić strukturę modułów i mieć powtarzalne CI przed pierwszym zapisem klubowym.
+Status: zakres zatwierdzony, implementacja w przeglądzie. Źródło: brief §1, §2, §6, §9–§12 i dyspozycja „Najpierw API”. Cel: pierwszy wąski PR, który można uruchomić i zrecenzować bez konta płatnego, bez projektowania całego IAM. Jako wykonawca chcę uruchomić jeden host, bezpiecznie sprawdzić strukturę modułów i mieć powtarzalne CI przed pierwszym zapisem klubowym.
 
 - FND-01 AC-01: na czystym checkout build .NET 10 i start Compose przechodzą zgodnie z README. Żadne domyślne poświadczenia produkcyjne.
 - AC-02: host publikuje minimalny health/ready bez szczegółów wewnętrznych; przy celowo niedostępnym PostgreSQL ready zwraca 503, live pozostaje 200 dla działającego procesu.
