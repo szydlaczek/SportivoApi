@@ -8,7 +8,7 @@ expect() {
   [[ "$actual" == "$expected" ]]
 }
 
-curl --retry 20 --retry-delay 1 --retry-connrefused --max-time 8 -fsS http://127.0.0.1:5080/health/ready
+curl --retry 20 --retry-delay 1 --retry-all-errors --max-time 8 -fsS http://127.0.0.1:5080/health/ready
 expect /health/live 200
 expect /health/ready 200
 expect /swagger 404
