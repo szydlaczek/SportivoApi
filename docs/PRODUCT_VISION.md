@@ -1,0 +1,9 @@
+# Wizja produktu
+
+Sportivo (nazwa robocza) to jedna aplikacja Android/iOS dla klubowicza, opiekuna, trenera i administracji klubu. Pierwszy rynek proponowany do walidacji: polski klub zajęć z grupami dzieci i dorosłych, około 200 uczestników, bez odgórnie narzuconej dyscypliny. Podstawowe zadanie właściciela: ustalić, kto należy do której grupy, kiedy ma trening i czy ma ważny karnet. Dla rodzica: jedno logowanie, profile dzieci, grafik i status opłaty. Dla trenera: dzisiejsza grupa, lista uczestników i obecność.
+
+Proponowany pilotaż: jeden klub, cztery grupy, klub sam ustala rozkład i branding. Test: właściciel wprowadza grupy i pierwszy tydzień, trener odnotowuje trening, opiekun widzi właściwą zmianę oraz status karnetów bez kontaktowania się z administracją. Drugi klub na syntetycznych danych weryfikuje izolację. Kryteria robocze: konfiguracja czterech grup i grafiku w 30 min bez pomocy programisty; opiekun odnajduje następny trening dziecka na dwóch głównych ekranach po zalogowaniu; właściciel porównuje należności na pilotażowej próbce bez rozbieżności. Progi i segment są hipotezami, nie danymi z wdrożenia.
+
+W MVP: administracja mobilna, członkostwo i grupy, grafik, obecności, status karnetu, ręczne i uzgodnione płatności online, komunikaty jednostronne z push. Cykliczność jest w roadmapie płatności, ale gotowość poszczególnych metod zależy od operatora; wcześniejszy pilot nie powinien udawać komercyjnego MVP. Później sklepik z odbiorem, opcjonalne punkty i ranking, abonament SaaS, analityka i ewentualne osobne kompilacje dla klubów. Bez kurierów, chatu i reguł jednej dyscypliny w pierwszym wydaniu.
+
+Hipoteza wyróżnika: mały klub konfiguruje się bez komputera, a rodzic obsługuje więcej niż jedno dziecko i więcej niż jeden klub bez mieszania kontekstów. Nie zakładamy, że konkurenci nie mają tych funkcji; trzeba porównać realne scenariusze i gotowość klubu do zapłaty.

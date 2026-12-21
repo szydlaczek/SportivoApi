@@ -1,0 +1,3 @@
+# Wdrożenie
+
+Foundation: Docker Compose dla API, PostgreSQL, lokalnego IdP jeśli zatwierdzony; prosty health/ready bez szczegółów wewnętrznych, dane wyłącznie syntetyczne. Staging dostaje osobne sekrety i bazę; staging i production nie współdzielą realm/tokenów. W CI: restore z lockfile, build, format/lint, analiza zależności/sekretów, unit + integracja + architektura + kontrakt, obraz Docker i smoke. PR nie wdraża. API image po testach, identyfikacja digestem; osobna kontrola migracji i rollback aplikacji. Mobile: profile EAS dev/preview/production, oddzielne wartości środowisk i podpisy; publikacja EAS Submit dopiero po zgodzie. Docelowy k3s opcjonalny do stagingu po uzgodnieniu warunków i zasobów. Bez zmian VPS/OpenNexus.

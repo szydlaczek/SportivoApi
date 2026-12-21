@@ -1,0 +1,3 @@
+# ADR-0001: modularny monolit z Wolverine
+
+Status: wzorzec potwierdzony; szczegóły infrastruktury są propozycją. Granice schematów i publicznych kontraktów, pojedyncze API, typowane komendy/zapytania i własność danych per moduł. Mały zespół i jeden pierwszy produkt nie potrzebują wielu niezależnych wdrożeń. Alternatywy: wspólne tabele bez granic (łatwy start, trudna kontrola dostępu i migracji), mikroserwisy (oddzielne release'y kosztem operacji i spójności). Konsekwencja: architektura testowana, efekty między modułami nie są udawane jako jedna transakcja, przyszłe wydzielenie wymaga osobnego ADR. [Szczegóły](../ARCHITECTURE.md).

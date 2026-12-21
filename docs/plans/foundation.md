@@ -1,0 +1,7 @@
+# Plan i zadania FND-01
+
+Kolejność: 1) potwierdzić wersje .NET 10, Wolverine/EF Core, Npgsql, FluentValidation, OpenAPI i Testcontainers w oficjalnych źródłach i na minimalnym buildzie; przypiąć SDK/lockfile; 2) host, granica Platform/Modules, typed Wolverine i testowy moduł/probe w projekcie testowym; 3) Dockerfile + Compose z PostgreSQL, health/ready i test braku bazy; 4) workflow CI i udokumentowane dowody. Jedna logiczna paczka, odrębny branch. Proponowane lokalizacje: global.json, SportivoApi.sln, src/Host, src/Platform, src/Modules, tests/Architecture, tests/Integration, Dockerfile, compose.yaml, .github/workflows/api-ci.yml. Dokładne nazwy dopasować przy implementacji.
+
+Kontrakt publiczny w tym PR ogranicza się do minimalnego health endpointu zgodnie z AC; brak modeli bazy użytkowej, migracji i kontraktów aplikacyjnych. Zakres ewentualnego Swagger tylko dev, jawnie zweryfikować poza dev. Test-plan: AC-01 clean restore/build i Compose smoke; AC-02 próba statusów przy dostępnej i niedostępnej bazie; AC-03 scoped invoke + test granic; AC-04 dokładny run i brak trasy Swagger w profilu niedeweloperskim; AC-05 oddzielna recenzja diffu i raport. Czas: około 3–5 osobodni w ramach Foundation. Ryzyko pierwszego kroku: zgodność pakietów, czas testów kontenerowych, zbyt wczesne stworzenie pełnego shared kernel.
+
+Evidence: **nie wykonano**. Discovery nie jest dowodem działania API. Pierwszy test użytkowy po tym kroku będzie odrębnym FND-02: tożsamość w izolowanej domenie, dwa kluby i cofnięcie aktualnego grantu przed jakimkolwiek grafikiem/płatnościami.

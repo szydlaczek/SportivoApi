@@ -1,0 +1,3 @@
+# Praca nad SportivoApi
+
+Etap: discovery, potem osobny PR na każdy wąski zakres. Czytaj [proces](docs/DEVELOPMENT_GUIDELINES.md) i właściwą specyfikację. Nie traktuj propozycji w dokumentacji jako zgody na implementację. Po zatwierdzeniu zakresu: ustal bazowy SHA, implementuj w Codex Cloud (preferuj GPT-6.3 Astra / Medium, jeśli dostępne), łącz AC z dowodami, nie omijaj CI, nie scalaj z poziomu zadania wykonawczego. Koordynator samodzielnie sprawdza diff, testy i CI dla tego samego SHA; bez niejawnych deployów, płatnych usług, sekretów ani rzeczywistych danych klubów. Wspólny bufor tygodniowy Codex: 30%, odczyt przed delegacją i po PR. Nie przenoś logiki CRM ani jego danych.
