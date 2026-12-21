@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_USER: sportivo
+      POSTGRES_DB: sportivo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a disposable password}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sportivo", "-d", "sportivo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  api:
+    build: .
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__Postgres: Host=db;Database=sportivo;Username=sportivo
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a disposable password}
+    ports:
+      - "127.0.0.1:5080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
