@@ -2,12 +2,13 @@
 
 Robocza nazwa backendu wieloklubowej platformy do zarządzania treningami i członkostwem. API rozwijamy najpierw; [SportivoMobile](https://github.com/szydlaczek/SportivoMobile) jest osobnym repozytorium.
 
-**Status:** FND-01 w przeglądzie. Host udostępnia wyłącznie sondy HTTP. Konta, dane klubów i migracje pozostają poza zakresem.
+**Status:** FND-01 scalony. Host udostępnia wyłącznie sondy HTTP. Konta, dane klubów i migracje pozostają poza zakresem.
 
 - [Wizja](docs/PRODUCT_VISION.md) · [Research](docs/research/market-and-platform.md) · [Wymagania](docs/REQUIREMENTS.md)
 - [Architektura](docs/ARCHITECTURE.md) · [Model domenowy](docs/DOMAIN_MODEL.md) · [Bezpieczeństwo](docs/SECURITY.md) · [Zagrożenia](docs/THREAT_MODEL.md)
 - [Roadmapa](docs/ROADMAP.md) · [Testy](docs/TESTING_STRATEGY.md) · [Wdrożenie](docs/DEPLOYMENT.md)
 - FND-01: [spec](docs/specifications/foundation.md) · [plan i zadania](docs/plans/foundation.md) · [stan projektu](docs/PROJECT_STATUS.md)
+- FND-02a, próba poza hostem: [research i wyniki](docs/research/directory-access.md) · [specyfikacja FND-02](docs/specifications/directory-access.md) · [plan](docs/plans/directory-access.md)
 
 ## Uruchomienie lokalne
 

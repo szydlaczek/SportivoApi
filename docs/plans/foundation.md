@@ -22,3 +22,14 @@ Pierwszy test użytkowy po tym kroku będzie odrębnym FND-02: tożsamość w iz
 | 03 | ProbeTests na dwóch zakresach DI i BoundaryTests z przypadkami zakazanych referencji |
 | 04 | HealthTests.Documentation_is_development_only, profil Production w Compose i workflow |
 | 05 | Opis PR i raport dla SHA, niezależna weryfikacja koordynatora przed scaleniem |
+
+## Wynik FND-01
+
+[PR #2](https://github.com/szydlaczek/SportivoApi/pull/2) scalono jako
+`79d9dd0c7b9c708ead22239cd9562dc231167ebe`.
+[API CI #2](https://github.com/szydlaczek/SportivoApi/actions/runs/50925504229)
+przeszło na head PR `31f6398a113ef71f881f3e9b85d79d36668b32c1`.
+Log verify potwierdza 6 testów architektury i 5 integracyjnych, 0 błędów
+i 0 pominięć. W Compose live/ready zwróciły 200/200, po zatrzymaniu bazy
+200/503, Swagger i OpenAPI w Production zwróciły 404. Próba Directory
+należy do FND-02a i nie wchodzi w te 11 testów.
