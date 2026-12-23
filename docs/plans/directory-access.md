@@ -1,10 +1,23 @@
 # Plan FND-02
 
-## FND-02a · zakres tego PR
+## FND-02a · zakończona próba jednorazowa
 
 1. Porównać wzorce Directory i Wolverine oraz sprawdzić wymagania OIDC i wersje pakietów.
 2. W odrębnym procesie użyć syntetycznego realmu, testowego klienta i tymczasowych danych PostgreSQL. Przejść przez logowanie, HTTP i odrębne zakresy busa.
-3. Opisać [wyniki i braki](../research/directory-access.md) przy [kryteriach](../specifications/directory-access.md). Zwykłe CI pozostaje regresją FND-01. Próba nie dodaje wymagań lokalnemu startowi API.
+3. Opisać [wyniki i braki](../research/directory-access.md) przy [kryteriach](../specifications/directory-access.md). W PR #3 CI sprawdzało regresję FND-01. Próba nie dodaje wymagań lokalnemu startowi API.
+
+## AC-01 · powtarzalny test w tests/Integration/Oidc
+
+[Instrukcja uruchomienia](../../README.md#izolowany-test-oidc). Oba przypadki wchodzą do zwykłego `dotnet test`. Używają tej samej konfiguracji JWT Bearer na osobnych instancjach ASP.NET TestServer. Testowy endpoint zwraca dokładny sub wyłącznie po uwierzytelnieniu.
+
+| Przypadek | Dowód |
+| --- | --- |
+| KeycloakTests | Testcontainers uruchamia przypięty digest Keycloak 26.8.4 na losowym porcie loopback. Playwright otwiera w Chromium logowanie publicznego klienta z wymaganym PKCE S256 i wyłączonym Direct Access Grants. Przechwytuje redirect, sprawdza adres, state i iss. Po wymianie kodu z verifier host pobiera metadane i klucze IdP. Prawdziwy access token daje 200 z dokładnym sub, zmieniony podpis i rzeczywisty ID token dają 401. Celowo oba tokeny mają audience API. |
+| BearerValidationTests | Osobny klucz RSA tylko w pamięci. Poprawnie podpisana próba kontrolna daje 200. Brak tokenu, zmiana issuer lub audience o ukośnik, wygasły lub brakujący exp, przyszły nbf, brakujący lub biały sub oraz typ ID dają 401. Daty ustawiono po obu stronach bieżącego czasu bez oczekiwania na wygaśnięcie. |
+
+Wymaganie pola payload `typ=Bearer` odpowiada temu testowemu issuerowi. Nie zakładamy identycznej konwencji innego IdP. Wyjątek HTTP dla discovery ograniczono do loopback. Konto i hasło istnieją tylko w teście i tymczasowym kontenerze. Nie włączać nagrywania przeglądarki ani diagnostyki zawierającej dane logowania. Testowy projekt przypina Microsoft.Bcl.Cryptography 10.0.16 z powodu [wcześniejszego NU1903](../research/directory-access.md).
+
+Test nie sprawdza TLS, telefonu, rotacji kluczy, docelowego hosta, polityk Wolverine ani uprawnień klubowych. Nie odtwarza 14 scenariuszy FND-02a. Poniższe decyzje pozostają otwarte.
 
 ## Decyzje właściciela przed runtime
 

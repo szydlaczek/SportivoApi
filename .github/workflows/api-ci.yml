@@ -23,6 +23,8 @@ jobs:
       - run: dotnet restore --locked-mode -warnaserror
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
       - run: dotnet package list --vulnerable --include-transitive --no-restore
       - name: Production Compose smoke
         run: |

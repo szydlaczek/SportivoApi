@@ -1,0 +1,119 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using DotNet.Testcontainers.Builders;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.Playwright;
+using Xunit;
+
+namespace Sportivo.Integration.Oidc;
+
+public class KeycloakTests
+{
+    private const string Image = "quay.io/keycloak/keycloak:26.8.4@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504";
+    private const string Callback = "http://127.0.0.1:18189/callback";
+    private const string Client = "fixture-client";
+
+    [Fact]
+    public async Task Authorization_code_with_pkce_accepts_only_the_api_access_token()
+    {
+        var password = RandomValue();
+        await using var idp = new ContainerBuilder(Image)
+            .WithResourceMapping(Realm(password), FilePath.Of("/opt/keycloak/data/import/fixture-realm.json"))
+            .WithPortBinding(8080, true)
+            .WithCreateParameterModifier(p => p.HostConfig!.PortBindings!["8080/tcp"][0].HostIP = "127.0.0.1")
+            .WithCommand("start-dev", "--import-realm")
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(
+                r => r.ForPort(8080).ForPath("/realms/fixture/.well-known/openid-configuration"),
+                w => w.WithTimeout(TimeSpan.FromMinutes(3))))
+            .Build();
+        await idp.StartAsync();
+        var issuer = $"http://127.0.0.1:{idp.GetMappedPublicPort(8080)}/realms/fixture";
+        var (access, identity) = await Login(issuer, password);
+        await using var api = await BearerProbe.Start(issuer);
+        await api.Expect(access, HttpStatusCode.OK);
+
+        // Give the ID token the same API audience so audience alone cannot explain the 401.
+        Assert.Contains(BearerProbe.Audience, new JsonWebToken(identity).Audiences);
+        await api.Expect(identity, HttpStatusCode.Unauthorized);
+        var signature = access.LastIndexOf('.') + 1;
+        var corrupted = access[..signature] + (access[signature] == 'A' ? 'B' : 'A') + access[(signature + 1)..];
+        await api.Expect(corrupted, HttpStatusCode.Unauthorized);
+    }
+
+    private static string RandomValue() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+
+    private static async Task<(string Access, string Identity)> Login(string issuer, string password)
+    {
+        const string protocol = "/protocol/openid-connect";
+        var verifier = RandomValue();
+        var state = RandomValue();
+        var url = QueryHelpers.AddQueryString(issuer + protocol + "/auth", new Dictionary<string, string?>
+        {
+            ["client_id"] = Client, ["redirect_uri"] = Callback, ["response_type"] = "code",
+            ["scope"] = "openid", ["state"] = state, ["code_challenge_method"] = "S256",
+            ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+        });
+
+        using var playwright = await Playwright.CreateAsync();
+        await using var browser = await playwright.Chromium.LaunchAsync(new()
+        {
+            ExecutablePath = Environment.GetEnvironmentVariable("CHROMIUM_PATH") ??
+                (File.Exists("/usr/bin/chromium") ? "/usr/bin/chromium" : "/usr/bin/google-chrome")
+        });
+        var page = await browser.NewPageAsync();
+        try
+        {
+            await page.RouteAsync(Callback + "*", route => route.FulfillAsync(new() { Status = 200, Body = "OK" }));
+            await page.GotoAsync(url);
+            await page.Locator("#username").FillAsync("fixture");
+            await page.Locator("#password").FillAsync(password);
+            await page.Locator("#kc-login").ClickAsync();
+            await page.WaitForURLAsync(Callback + "*");
+        }
+        catch (PlaywrightException)
+        {
+            // Browser call logs can contain the password or authorization code.
+            throw new InvalidOperationException("Keycloak login or redirect failed.");
+        }
+
+        var redirect = new Uri(page.Url);
+        Assert.Equal(Callback, redirect.GetLeftPart(UriPartial.Path));
+        var query = QueryHelpers.ParseQuery(redirect.Query);
+        Assert.True(query["state"] == state && query["iss"] == issuer);
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        using var response = await http.PostAsync(issuer + protocol + "/token", new FormUrlEncodedContent(
+            new Dictionary<string, string>
+            {
+                ["client_id"] = Client, ["redirect_uri"] = Callback, ["grant_type"] = "authorization_code",
+                ["code"] = query["code"].Single()!, ["code_verifier"] = verifier
+            }));
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
+        return (json.RootElement.GetProperty("access_token").GetString()!,
+            json.RootElement.GetProperty("id_token").GetString()!);
+    }
+
+    private static byte[] Realm(string password) => Encoding.UTF8.GetBytes($$"""
+        {
+          "realm": "fixture", "enabled": true, "registrationAllowed": false,
+          "clients": [{
+            "clientId": "{{Client}}", "publicClient": true, "standardFlowEnabled": true,
+            "implicitFlowEnabled": false, "directAccessGrantsEnabled": false, "fullScopeAllowed": false,
+            "redirectUris": ["{{Callback}}"], "attributes": { "pkce.code.challenge.method": "S256" },
+            "protocolMappers": [{
+              "name": "api", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
+              "config": { "included.custom.audience": "{{BearerProbe.Audience}}",
+                          "access.token.claim": "true", "id.token.claim": "true" }
+            }]
+          }],
+          "users": [{
+            "id": "{{BearerProbe.Subject}}", "username": "fixture", "enabled": true,
+            "firstName": "Test", "lastName": "Fixture", "email": "fixture@example.invalid", "emailVerified": true,
+            "credentials": [{ "type": "password", "value": "{{password}}", "temporary": false }]
+          }]
+        }
+        """);
+}
