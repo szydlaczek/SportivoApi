@@ -2,7 +2,7 @@
 
 **Wniosek.** Dla jednej osoby można zwrócić dwa aktywne kluby i dopuścić operację tylko w jednym. Po cofnięciu grantu PostgreSQL pozwolił odmówić następnego odczytu na tym samym, nadal poprawnym access tokenie. Wystarczył odczyt przy każdej decyzji. Wybór IdP produkcyjnego i polityki ról pozostaje otwarty.
 
-Próba w Codex Cloud poza repozytorium, przy bazie SportivoApi `79d9dd0c7b9c708ead22239cd9562dc231167ebe`. Poniższe ścieżki należały wyłącznie do tymczasowego ASP.NET TestServer. Nie dodano klienta, realmu, tabel, pakietów ani endpointów do aplikacji. To zapis eksperymentu jednorazowego. CI repozytorium nie odtwarza próby.
+Próba w Codex Cloud poza repozytorium, przy bazie SportivoApi `79d9dd0c7b9c708ead22239cd9562dc231167ebe`. Poniższe ścieżki należały wyłącznie do tymczasowego ASP.NET TestServer. Nie dodano klienta, realmu, tabel, pakietów ani endpointów do aplikacji. To zapis eksperymentu jednorazowego. CI nie odtwarza pełnej próby. Późniejszy [test AC-01](../plans/directory-access.md) automatyzuje część dotyczącą uwierzytelnienia.
 
 ## Porównanie z OpenNexusApi
 

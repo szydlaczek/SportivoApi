@@ -14,6 +14,10 @@ Robocza nazwa backendu wieloklubowej platformy do zarządzania treningami i czł
 
 Wymagane są Docker z Compose v2, Bash, OpenSSL, curl oraz SDK .NET 10.0.405
 do pracy poza kontenerem. Testcontainers korzysta z lokalnego demona Docker.
+Pełny zestaw testów wymaga także Chromium lub Chrome. Na Linuksie test
+szuka kolejno `/usr/bin/chromium` i `/usr/bin/google-chrome`. Dla innej
+lokalizacji ustaw `CHROMIUM_PATH` na ścieżkę do przeglądarki.
+
 Z katalogu głównego czystego checkoutu wykonaj
 
 ```bash
@@ -43,3 +47,16 @@ Po zakończeniu usuń wyłącznie lokalny zestaw i jego tymczasowe dane
 przez `docker compose down -v`, następnie `unset POSTGRES_PASSWORD`.
 Profil Production służy tu sprawdzeniu obrazu na localhost. Nie używaj
 tej konfiguracji bazy do wdrożenia.
+
+## Izolowany test OIDC
+
+Po restore i buildzie Release uruchom oba testy AC-01 poleceniem
+
+```bash
+dotnet test tests/Integration -c Release --no-build --filter FullyQualifiedName~Sportivo.Integration.Oidc
+```
+
+Testcontainers uruchamia jednorazowy Keycloak z syntetycznym kontem.
+Nie potrzeba Compose, ręcznego logowania ani własnych poświadczeń.
+[Zakres testów i ograniczenia](docs/plans/directory-access.md) dotyczą
+wyłącznie hosta testowego. Pełny przebieg CI uruchamia te same testy.
