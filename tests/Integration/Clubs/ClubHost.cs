@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Sportivo.Integration.Oidc;
+using Sportivo.Host;
 using Wolverine;
 using Xunit;
 
@@ -23,6 +24,7 @@ internal sealed class ClubHost(string issuer) : IAsyncDisposable
     public async Task Start(NpgsqlDataSource db)
     {
         var builder = BearerProbe.CreateBuilder(issuer, new RsaSecurityKey(key));
+        builder.AddKeycloakAuthentication();
         builder.Services.AddSingleton(db);
         builder.Services.AddSingleton(effects);
         builder.Services.AddHttpContextAccessor();

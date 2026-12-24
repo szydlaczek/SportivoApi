@@ -8,16 +8,19 @@
 
 ## AC-01 · powtarzalny test w tests/Integration/Oidc
 
-[Instrukcja uruchomienia](../../README.md#izolowany-test-oidc). Oba przypadki wchodzą do zwykłego `dotnet test`. Używają tej samej konfiguracji JWT Bearer na osobnych instancjach ASP.NET TestServer. Testowy endpoint zwraca dokładny sub wyłącznie po uwierzytelnieniu.
+[Instrukcja uruchomienia](../../README.md#izolowany-test-oidc). Testy uruchamiają `Program.Build` z rejestracją i middleware aplikacji na ASP.NET TestServer. Wyłącznie w testach dodajemy chroniony odczyt ICurrentActor oraz kontrolę pustego aktora przy braku uwierzytelnienia.
 
 | Przypadek | Dowód |
 | --- | --- |
 | KeycloakTests | Testcontainers uruchamia przypięty digest Keycloak 26.8.4 na losowym porcie loopback. Playwright otwiera w Chromium logowanie publicznego klienta z wymaganym PKCE S256 i wyłączonym Direct Access Grants. Przechwytuje redirect, sprawdza adres, state i iss. Po wymianie kodu z verifier host pobiera metadane i klucze IdP. Prawdziwy access token daje 200 z dokładnym sub, zmieniony podpis i rzeczywisty ID token dają 401. Celowo oba tokeny mają audience API. |
 | BearerValidationTests | Osobny klucz RSA tylko w pamięci. Poprawnie podpisana próba kontrolna daje 200. Brak tokenu, zmiana issuer lub audience o ukośnik, wygasły lub brakujący exp, przyszły nbf, brakujący lub biały sub oraz typ ID dają 401. Daty ustawiono po obu stronach bieżącego czasu bez oczekiwania na wygaśnięcie. |
+| KeycloakConfigurationTests | Brak jednego z ustawień, pusty audience, query w issuer oraz niedozwolone HTTP zatrzymują rejestrację. |
 
-Wymaganie pola payload `typ=Bearer` odpowiada temu testowemu issuerowi. Nie zakładamy identycznej konwencji innego IdP. Wyjątek HTTP dla discovery ograniczono do loopback. Konto i hasło istnieją tylko w teście i tymczasowym kontenerze. Nie włączać nagrywania przeglądarki ani diagnostyki zawierającej dane logowania. Testowy projekt przypina Microsoft.Bcl.Cryptography 10.0.16 z powodu [wcześniejszego NU1903](../research/directory-access.md).
+BearerValidationTests sprawdza również brak konfiguracji (401), błędny format, obcy podpis, niedozwolony algorytm, liczbowy i wielowartościowy sub, typ tokenu, ten sam sub przy dwóch issuerach i izolację równoległych żądań. Tylko testy syntetyczne podstawiają statyczne klucze zamiast discovery.
 
-Test nie sprawdza TLS, telefonu, rotacji kluczy, docelowego hosta, polityk Wolverine ani uprawnień klubowych. Nie odtwarza 14 scenariuszy FND-02a. Poniższe decyzje pozostają otwarte.
+Wymaganie pola payload `typ=Bearer` odpowiada wybranemu profilowi Keycloak. Nie zakładamy identycznej konwencji innego IdP. Wyjątek HTTP dla discovery ograniczono do loopback. Konto i hasło istnieją tylko w teście i tymczasowym kontenerze. Nie włączać nagrywania przeglądarki ani diagnostyki zawierającej dane logowania. Host przypina Microsoft.Bcl.Cryptography 10.0.16 z powodu [wcześniejszego NU1903](../research/directory-access.md).
+
+Host korzysta z [odświeżania metadanych po nieznanym kluczu](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.jwtbearer.jwtbeareroptions.refreshonissuerkeynotfound?view=aspnetcore-10.0). Test nie wymusza rotacji kluczy i nie sprawdza produkcyjnego TLS, telefonu, polityk Wolverine ani uprawnień klubowych. Nie odtwarza 14 scenariuszy FND-02a. Poniższe decyzje pozostają otwarte.
 
 ## AC-02–07 · izolacja klubów w tests/Integration/Clubs
 
@@ -36,15 +39,15 @@ Pełny zestaw testów CI zawiera ten test. Używa lokalnego Dockera, PostgreSQL 
 
 To test jednego handlera z testowym kontekstem HTTP. Nie obejmuje procesów w tle, wspólnej polityki wszystkich wiadomości, równoległych zapisów biznesowych ani wdrożonej aplikacji. Dane i odpowiedzi testowe nie przesądzają o modelu trwałym ani docelowym kontrakcie.
 
-## Decyzje właściciela przed runtime
+## Decyzje przed kolejnymi etapami
 
-- Wybrać IdP i granice środowisk, zaufany issuer, audience API, rodzaj access tokenu, rejestrację klientów i dokładne adresy powrotu. Określić proces wiązania, dezaktywacji i odzyskiwania konta.
+- Ustalić dla Keycloak granice środowisk, zaufany issuer, audience API, rodzaj access tokenu, rejestrację klientów i dokładne adresy powrotu. Określić proces wiązania, dezaktywacji i odzyskiwania konta.
 - Zatwierdzić pierwszą rzeczywistą operację oraz minimalną macierz grantów, zasady nadawania, cofania i audytu. Potwierdzić kontrakt odmowy, zachowanie dla niepowiązanej tożsamości i zakres listy.
 - Uzgodnić niezbędne dane oraz czas przechowywania. Realny test na telefonie i produkcyjny IdP wymagają osobnej zgody i planu.
 
-## Proponowane kolejne PR po akceptacji
+## Etapy wdrażania w kodzie
 
-1. Host i Platform. Skonfigurować JWT Bearer z zaufanej konfiguracji, HTTPS i rotacją kluczy. Wystawić wewnętrzny kontekst aktora powiązany z zakresem DI. AC-01/02 sprawdzać na poprawnych i błędnych tokenach, również ID tokenie, pustym sub, nbf, innym issuer z tym samym sub i zmienionym sub. Nie logować tokenów.
+1. Host i Platform. Pierwszy etap runtime obejmuje AC-01 i przekazanie dokładnego issuer oraz subject z AC-02. [Konfiguracja](../../README.md#konfiguracja-jwt-bearer) pochodzi z ustawień hosta. Token nie jest zapisywany. Dalsze etapy wymagają osobnych PR.
 2. Directory. Oddzielny DbContext i historia migracji, unikalne powiązanie zewnętrzne i klucze z ClubId. Zapytanie listy i odczyt bieżącego dostępu po aktorze i klubie. AC-02/03 testować na czystym PostgreSQL z A/B, P/Q, nieaktywnym kontem i zduplikowaną parą. Nie utrwalać modelu z próby.
 3. Kontrola w Wolverine. Wymagać polityki dla każdej chronionej wiadomości i sprawdzić kompletność testem architektury. Połączyć trasę z scoped bus. AC-04–07 testować przez obie ścieżki, również przy braku kontekstu, podmianie selektora, błędzie bazy i po commit cofnięcia w osobnym połączeniu. Licznik efektów po odmowie musi pozostać zerowy. Sprawdzić izolację równoległych żądań.
 4. W CI dodać generowanie i kompilację handlerów, start obrazu Production oraz rzeczywiste wywołanie chronionej wiadomości. Sama sonda liveness nie dowodzi działania handlera. Osobno powtórzyć OIDC z docelowym klientem i TLS. Zachować kontrole FND-01, przy każdym PR powiązać testy z dokładnym SHA i niezależnym przeglądem.

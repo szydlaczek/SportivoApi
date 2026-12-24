@@ -5,8 +5,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Host/Sportivo.Host.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Playwright" Version="1.66.1" />
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
