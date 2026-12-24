@@ -4,6 +4,8 @@
     <PackageReference Include="WolverineFx" Version="7.3.0" />
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.3.0" />
     <PackageReference Include="Npgsql" Version="10.0.4" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.3.1" />
   </ItemGroup>

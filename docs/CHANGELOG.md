@@ -7,3 +7,4 @@
 - FND-02a. Specyfikacja i plan Directory oraz wynik izolowanej próby OIDC i bieżących grantów. Bez zmian hosta, zależności i CI.
 - FND-02 AC-01. Automatyczny test Code + PKCE S256 z Keycloak i podpisane przypadki kontrolne JWT w CI. Zmiany zależności dotyczą wyłącznie testów.
 - FND-02 AC-02–07. Izolowany test dwóch klubów, cofnięcia grantu po commit i awarii PostgreSQL przez HTTP i scoped Wolverine. Bez zmian aplikacji.
+- FND-02 Host i Platform. Walidacja JWT Keycloak, aktor w zakresie żądania i testy rzeczywistego potoku. Bez nowych tras publicznych i bazy Directory.

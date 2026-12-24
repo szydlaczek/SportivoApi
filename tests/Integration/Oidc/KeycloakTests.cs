@@ -32,7 +32,7 @@ public class KeycloakTests
         await idp.StartAsync();
         var issuer = $"http://127.0.0.1:{idp.GetMappedPublicPort(8080)}/realms/fixture";
         var (access, identity) = await Login(issuer, password);
-        await using var api = await BearerProbe.Start(issuer);
+        await using var api = await BearerProbe.Start(issuer, local: true);
         await api.Expect(access, HttpStatusCode.OK);
 
         // Give the ID token the same API audience so audience alone cannot explain the 401.

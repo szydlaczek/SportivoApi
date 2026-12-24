@@ -6,9 +6,13 @@ Jeden proces API i jedna baza PostgreSQL na środowisko; granice modułów na po
 
 [Zweryfikowany wzorzec CRM](https://github.com/szydlaczek/OpenNexusApi/blob/b0afcf25db2b776d2915849d3dfd77be7cf8bb1b/README.md): moduły IModule, oddzielne schematy, zewnętrzne JWT, bieżące granty z Directory, wspólne middleware, wersjonowanie zapisów, osobne specyfikacje. Nie przenosimy encji CRM, generatorów, wielowarstwowego modelu integracji ani gotowego systemu pól niestandardowych. Wzorzec z repo OpenNexusApi; osobne repo pod nazwą CRMapi nie było dostępne.
 
+## Decyzja z 24 grudnia 2026 · Keycloak i Directory
+
+Keycloak odpowiada za logowanie. Directory w SportivoApi będzie odpowiadać za powiązania kont, członkostwa i aktualne uprawnienia klubowe. Host sprawdza access token i udostępnia Platform parę issuer i subject w zakresie żądania. Claimy ról i uprawnień nie nadają dostępu. [Plan etapów](plans/directory-access.md) oddziela weryfikację tożsamości od późniejszej kontroli dostępu.
+
 ## Decyzje proponowane
 
-- Identyfikacja: osobny realm/środowisko, Keycloak lub zgodny dostawca OIDC, rekomendacja Keycloak do lokalnego testu (analogiczny wzorzec, bez wspólnych kont CRM). Native authorization code + PKCE, systemowa przeglądarka, bez sekretu klienta. API waliduje issuer, audience i token; mapuje parę issuer+subject na konto platformy. Role klubowe z bazy, nigdy z pola w żądaniu lub claims roli. Nie piszemy własnego serwera tokenów.
+- Osobny realm na środowisko, bez wspólnych kont CRM. Native authorization code + PKCE, systemowa przeglądarka, bez sekretu klienta.
 - Ścieżki klubowe z jawnym ClubId, sprawdzanym względem kontekstu i bieżącego grantu. Indeksy oraz unikalność z ClubId, złożone powiązania w ramach modułu, dane klubowe nie mają ścieżki „bez filtra”. RLS rozważyć jako dodatkową warstwę po zbadaniu pooling/migracji, nie zamiast sprawdzania ACL. Globalna administracja osobno, bez zwykłego dostępu do danych rodziny.
 - Transakcja dla zmian w jednym module. [Wolverine EF Core inbox/outbox](https://wolverinefx.io/guide/durability/efcore/outbox-and-inbox) od pierwszego trwałego efektu asynchronicznego; zapis domenowy i zdarzenie atomowe, handler ponawialny, oddzielne przypadki dostarczenia. PostgreSQL przed brokerem; RabbitMQ tylko po wykazaniu potrzeby transportu. Redis tylko po profilu powtórnych odczytów, bez cache grantów w pierwszym etapie.
 - Serilog z redakcją i korelacją, OpenTelemetry dla metryk, śladów i zdrowia, OpenAPI wersjonowane, Swagger UI development-only. Docker Compose od Foundation, k3s nie jest potrzebny do MVP. Żadna publiczna aplikacja ani produkcja nie powstaje w discovery.

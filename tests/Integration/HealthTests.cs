@@ -43,6 +43,8 @@ public class HealthTests
         using var client = host.CreateClient(new() { AllowAutoRedirect = false });
         using var ui = await client.GetAsync("/swagger/index.html");
         using var spec = await client.GetAsync("/openapi/v1.json");
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/actor")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/anonymous")).StatusCode);
         Assert.Equal(expected, ui.StatusCode);
         Assert.Equal(expected, spec.StatusCode);
         if (environment == "Development")
