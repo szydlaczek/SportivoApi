@@ -19,6 +19,23 @@ Wymaganie pola payload `typ=Bearer` odpowiada temu testowemu issuerowi. Nie zak�
 
 Test nie sprawdza TLS, telefonu, rotacji kluczy, docelowego hosta, polityk Wolverine ani uprawnień klubowych. Nie odtwarza 14 scenariuszy FND-02a. Poniższe decyzje pozostają otwarte.
 
+## AC-02–07 · izolacja klubów w tests/Integration/Clubs
+
+Po locked restore i buildzie Release z [README](../../README.md) uruchom z katalogu głównego
+
+```bash
+dotnet test tests/Integration -c Release --no-build --filter FullyQualifiedName~Sportivo.Integration.Clubs
+```
+
+Pełny zestaw testów CI zawiera ten test. Używa lokalnego Dockera, PostgreSQL z digestem z Compose i walidatora Bearer z AC-01. JWT podpisuje test własnym kluczem RSA. Nie uruchamia kolejnego logowania w Chromium. Tabele istnieją tylko w jednorazowym kontenerze.
+
+- **AC-02/03**. Zmiana wielkości litery w sub albo drugi zaufany issuer z tym samym sub daje pustą listę i 403 bez dodania tożsamości. Drugi TestServer weryfikuje osobny podpis. Lista P zawiera A i B, lista Q jest pusta.
+- **AC-04/05**. P odczytuje A, ale nie B mimo claimu permission. Wpis probe.read dla Q w B nie przechodzi na P ani nie zastępuje członkostwa Q. Brak selektora, nieznany klub i nieaktywne konto, klub lub członkostwo blokują odczyt.
+- **AC-06**. Osobna sesja usuwa grant A. Ten sam token P daje 200 przed commit i 403 po nim. Członkostwa pozostają widoczne. Po przywróceniu dostępu zatrzymanie bazy zmienia 200 na testowe 503.
+- **AC-07**. Każdy przypadek przechodzi przez HTTP i bezpośrednie InvokeAsync w nowym zakresie DI. Handler pobiera zweryfikowaną tożsamość z uwierzytelnienia żądania. Brak kontekstu aktora daje 401. Licznik po każdym wywołaniu potwierdza brak efektu przy odmowie.
+
+To test jednego handlera z testowym kontekstem HTTP. Nie obejmuje procesów w tle, wspólnej polityki wszystkich wiadomości, równoległych zapisów biznesowych ani wdrożonej aplikacji. Dane i odpowiedzi testowe nie przesądzają o modelu trwałym ani docelowym kontrakcie.
+
 ## Decyzje właściciela przed runtime
 
 - Wybrać IdP i granice środowisk, zaufany issuer, audience API, rodzaj access tokenu, rejestrację klientów i dokładne adresy powrotu. Określić proces wiązania, dezaktywacji i odzyskiwania konta.

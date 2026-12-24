@@ -17,7 +17,7 @@ internal sealed class BearerProbe(WebApplication app) : IAsyncDisposable
     internal const string Audience = "fixture-api";
     internal const string Subject = "A5270f17-582b-42d4-a479-35769ac91885";
 
-    public static async Task<BearerProbe> Start(string issuer, SecurityKey? fixtureKey = null)
+    internal static WebApplicationBuilder CreateBuilder(string issuer, SecurityKey? fixtureKey)
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
@@ -57,7 +57,12 @@ internal sealed class BearerProbe(WebApplication app) : IAsyncDisposable
             };
         });
 
-        var host = builder.Build();
+        return builder;
+    }
+
+    public static async Task<BearerProbe> Start(string issuer, SecurityKey? fixtureKey = null)
+    {
+        var host = CreateBuilder(issuer, fixtureKey).Build();
         host.MapGet("/", (HttpContext context) => context.User.FindFirst("sub")!.Value)
             .RequireAuthorization();
         await host.StartAsync();
