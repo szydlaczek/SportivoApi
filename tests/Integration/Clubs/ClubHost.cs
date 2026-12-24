@@ -46,12 +46,16 @@ internal sealed class ClubHost(string issuer) : IAsyncDisposable
 
     public string Issue(string subject) => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
     {
-        Issuer = issuer, Audience = BearerProbe.Audience,
+        Issuer = issuer,
+        Audience = BearerProbe.Audience,
         Expires = DateTime.UtcNow.AddMinutes(10),
         SigningCredentials = new SigningCredentials(new RsaSecurityKey(key), SecurityAlgorithms.RsaSha256),
         Claims = new Dictionary<string, object>
         {
-            ["sub"] = subject, ["typ"] = "Bearer", ["permission"] = "probe.read", ["club"] = "A"
+            ["sub"] = subject,
+            ["typ"] = "Bearer",
+            ["permission"] = "probe.read",
+            ["club"] = "A"
         }
     });
 

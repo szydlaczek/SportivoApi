@@ -36,12 +36,18 @@ internal sealed class BearerProbe(WebApplication app) : IAsyncDisposable
 
             options.TokenValidationParameters = new()
             {
-                ValidateIssuer = true, ValidIssuer = issuer,
-                ValidateAudience = true, ValidAudience = Audience,
+                ValidateIssuer = true,
+                ValidIssuer = issuer,
+                ValidateAudience = true,
+                ValidAudience = Audience,
                 IgnoreTrailingSlashWhenValidatingAudience = false,
-                ValidateIssuerSigningKey = true, IssuerSigningKey = fixtureKey,
-                RequireSignedTokens = true, ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-                ValidateLifetime = true, RequireExpirationTime = true, ClockSkew = TimeSpan.Zero
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = fixtureKey,
+                RequireSignedTokens = true,
+                ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
+                ValidateLifetime = true,
+                RequireExpirationTime = true,
+                ClockSkew = TimeSpan.Zero
             };
             options.Events = new JwtBearerEvents
             {
