@@ -1,4 +1,5 @@
 using Npgsql;
+using Sportivo.Directory;
 using Sportivo.Host;
 using Wolverine;
 
@@ -10,6 +11,7 @@ public partial class Program
     {
         builder.AddKeycloakAuthentication();
         builder.Host.UseWolverine();
+        new DirectoryModule().Register(builder.Services);
         builder.Services.AddSingleton(_ =>
         {
             var connection = new NpgsqlConnectionStringBuilder(
