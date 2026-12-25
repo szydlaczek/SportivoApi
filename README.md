@@ -2,13 +2,13 @@
 
 Robocza nazwa backendu wieloklubowej platformy do zarządzania treningami i członkostwem. API rozwijamy najpierw; [SportivoMobile](https://github.com/szydlaczek/SportivoMobile) jest osobnym repozytorium.
 
-**Status:** FND-01 scalony. Host udostępnia sondy HTTP i obsługuje weryfikację JWT z Keycloak. Nadal nie udostępnia tras kont ani danych klubów.
+**Status:** FND-02 częściowo zaimplementowany. Host udostępnia sondy HTTP i obsługuje weryfikację JWT z Keycloak. Nadal nie udostępnia tras kont ani danych klubów.
 
 - [Wizja](docs/PRODUCT_VISION.md) · [Research](docs/research/market-and-platform.md) · [Wymagania](docs/REQUIREMENTS.md)
 - [Architektura](docs/ARCHITECTURE.md) · [Model domenowy](docs/DOMAIN_MODEL.md) · [Bezpieczeństwo](docs/SECURITY.md) · [Zagrożenia](docs/THREAT_MODEL.md)
 - [Roadmapa](docs/ROADMAP.md) · [Testy](docs/TESTING_STRATEGY.md) · [Wdrożenie](docs/DEPLOYMENT.md)
 - FND-01: [spec](docs/specifications/foundation.md) · [plan i zadania](docs/plans/foundation.md) · [stan projektu](docs/PROJECT_STATUS.md)
-- FND-02a, próba poza hostem: [research i wyniki](docs/research/directory-access.md) · [specyfikacja FND-02](docs/specifications/directory-access.md) · [plan](docs/plans/directory-access.md)
+- FND-02: [research i wyniki](docs/research/directory-access.md) · [specyfikacja FND-02](docs/specifications/directory-access.md) · [plan](docs/plans/directory-access.md)
 
 ## Uruchomienie lokalne
 
@@ -71,7 +71,7 @@ API oczekuje podpisanego RS256 access tokenu z polem payload `typ=Bearer`.
 W zakresie żądania `ICurrentActor.Identity` udostępnia tylko dokładne
 `iss` i `sub` po weryfikacji. Brak aktora daje `null`. Chronione trasy
 muszą używać `RequireAuthorization()`. W tym etapie takie trasy istnieją
-wyłącznie w testach. Ocena dostępu klubowego należy do przyszłego Directory.
+wyłącznie w testach. Directory odczytuje aktywne członkostwa. Nie przyznaje uprawnień do operacji.
 
 ## Izolowany test OIDC
 
@@ -85,3 +85,24 @@ Testcontainers uruchamia jednorazowy Keycloak z syntetycznym kontem.
 Nie potrzeba Compose, ręcznego logowania ani własnych poświadczeń.
 [Zakres testów i ograniczenia](docs/plans/directory-access.md) opisują
 próbę na rzeczywistym potoku Host z trasami dodanymi wyłącznie przez testy. Pełny przebieg CI uruchamia te same testy.
+
+## Directory i migracja
+
+Host i Compose nie zakładają tabel automatycznie. Sonda readiness wykonuje
+`SELECT 1` i nie sprawdza wersji schematu. Po kompilacji Release uruchom
+testy Directory z lokalnym Dockerem. Każdy test używa własnej czystej bazy.
+
+```bash
+dotnet test tests/Integration -c Release --no-build --filter FullyQualifiedName~DirectoryTests
+```
+
+Do przeglądu SQL użyj narzędzia `dotnet-ef` 10.0.16. Z katalogu repozytorium
+po aktualnym buildzie Release wykonaj poniższe polecenia. Nie wymagają
+połączenia z bazą ani nie stosują zmian.
+
+```bash
+dotnet ef migrations has-pending-model-changes --project src/Modules/Directory --configuration Release --no-build
+dotnet ef migrations script --project src/Modules/Directory --configuration Release --no-build --idempotent
+```
+
+[Zakres testów i ograniczenia](docs/plans/directory-access.md).

@@ -3,6 +3,9 @@
   <Folder Name="/src/Host/">
     <Project Path="src/Host/Sportivo.Host.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Directory/Sportivo.Directory.csproj" />
+  </Folder>
   <Folder Name="/src/Platform/">
     <Project Path="src/Platform/Sportivo.Platform.csproj" />
   </Folder>

@@ -22,6 +22,33 @@ Wymaganie pola payload `typ=Bearer` odpowiada wybranemu profilowi Keycloak. Nie 
 
 Host korzysta z [odświeżania metadanych po nieznanym kluczu](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.jwtbearer.jwtbeareroptions.refreshonissuerkeynotfound?view=aspnetcore-10.0). Test nie wymusza rotacji kluczy i nie sprawdza produkcyjnego TLS, telefonu, polityk Wolverine ani uprawnień klubowych. Nie odtwarza 14 scenariuszy FND-02a. Poniższe decyzje pozostają otwarte.
 
+## Directory · trwały odczyt AC-02/03
+
+Etap drugi, FND-02 częściowo zrealizowany. [Instrukcja](../../README.md#directory-i-migracja).
+Moduł rejestruje scoped `DirectoryDbContext` i wewnętrzny `MembershipReader`.
+EF Core 10.0.16 i dostawca Npgsql 10.0.4 korzystają z istniejącego źródła
+połączeń hosta. Schemat `directory` ma odrębną tabelę `__EFMigrationsHistory`.
+Migracja `20261225091343_InitialDirectory` rozdziela konto od zewnętrznego
+powiązania. Klucz złożony (Issuer, Subject) z kolacją C porównuje dokładne
+wartości. Klucz członkostwa to (AccountId, ClubId). Klucze obce wymagają
+istniejącego konta i klubu. Odczyt nie zapisuje danych, nie buforuje listy
+i nie zastępuje sprawdzenia grantu do konkretnej operacji.
+
+| Test w DirectoryTests | Co sprawdza |
+| --- | --- |
+| Idempotent_sql_preserves_data_and_enforces_exact_external_links | SQL wygenerowany z migracji na czystym PostgreSQL, zgodność modelu z migawką, ponowna aplikacja po zasianiu danych, odrębny schemat historii i jeden wpis. Tożsamości o różnym issuer lub wielkości liter wskazują inne konto. Dokładny duplikat na innym koncie odrzuca PostgreSQL (23505). Kontrola kolumn tekstowych wyklucza dodatkowe pole na token. |
+| Verified_actor_sees_only_active_memberships_after_commit_with_the_same_jwt | Drugi czysty kontener, rzeczywista rejestracja Program.Build, dwukrotne MigrateAsync i testowa projekcja przez JWT Bearer. P widzi A/B, Q nie ma członkostw. Nieznana tożsamość nie tworzy danych. W bazie pozostają wyłącznie oczekiwane pary. Niezależna transakcja dezaktywuje członkostwo A. Ten sam JWT daje A/B przed commit i tylko B po nim. Odczyt po ClubId sprawdza też nieznany klub, nieaktywne konto i klub. |
+
+Oba testy używają obrazu PostgreSQL przypiętego digestem z Compose. To czysta
+instalacja i powtórzenie tej samej wersji. Nie sprawdzono aktualizacji ze
+starszego schematu, wycofania na danych użytkowych ani migracji na środowisku
+wdrożonym. Token testowy podpisano lokalnym RSA. Osobny test AC-01 nadal
+sprawdza Keycloak i PKCE. Projekcja testowa nie ustala odpowiedzi HTTP
+dla kont niepowiązanych lub wyłączonych. Nie dodano publicznego zapytania,
+polityki grantów ani zmian do Wolverine. Ryzykiem przed udostępnieniem
+pierwszej trasy jest uruchomienie bez migracji, którego nie wykrywa sonda
+łączności. Potrzebna będzie osobna kontrola wersji przy wdrożeniu.
+
 ## AC-02–07 · izolacja klubów w tests/Integration/Clubs
 
 Po locked restore i buildzie Release z [README](../../README.md) uruchom z katalogu głównego

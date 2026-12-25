@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <ProjectReference Include="../Modules/Directory/Sportivo.Directory.csproj" />
     <ProjectReference Include="../Platform/Sportivo.Platform.csproj" />
     <PackageReference Include="WolverineFx" Version="7.3.0" />
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="7.3.0" />
