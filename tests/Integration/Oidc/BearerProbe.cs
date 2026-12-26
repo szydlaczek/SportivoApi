@@ -44,10 +44,11 @@ internal sealed class BearerProbe(WebApplication app, string? issuer) : IAsyncDi
         return builder;
     }
 
-    public static async Task<BearerProbe> Start(string? issuer, SecurityKey? fixtureKey = null, bool local = false)
+    public static Task<BearerProbe> Start(string? issuer, SecurityKey fixtureKey) =>
+        Start(Program.Build(CreateBuilder(issuer, fixtureKey, issuer == null ? null : Audience)), issuer);
+
+    internal static async Task<BearerProbe> Start(WebApplication host, string? issuer)
     {
-        var host = Program.Build(CreateBuilder(issuer, fixtureKey, issuer == null ? null : Audience,
-            local ? "Development" : "Production", local));
         host.MapGet("/actor", (ICurrentActor actor, HttpContext context) =>
         {
             Assert.Same(actor, context.RequestServices.GetRequiredService<ICurrentActor>());

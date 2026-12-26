@@ -9,3 +9,4 @@
 - FND-02 AC-02–07. Izolowany test dwóch klubów, cofnięcia grantu po commit i awarii PostgreSQL przez HTTP i scoped Wolverine. Bez zmian aplikacji.
 - FND-02 Host i Platform. Walidacja JWT Keycloak, aktor w zakresie żądania i testy rzeczywistego potoku. Bez nowych tras publicznych i bazy Directory.
 - FND-02 AC-02/03. Pierwsza migracja Directory, odczyt aktywnych członkostw i testy powtórnej aplikacji na PostgreSQL. Bez tras publicznych i automatycznej migracji.
+- FND-02 AC-01–03. Jeden test łączy logowanie Keycloak przez PKCE z odczytem członkostw na PostgreSQL po migracji Directory. Bez zmian aplikacji.
