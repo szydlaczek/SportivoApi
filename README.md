@@ -75,13 +75,15 @@ wyłącznie w testach. Directory odczytuje aktywne członkostwa. Nie przyznaje u
 
 ## Izolowany test OIDC
 
-Po restore i buildzie Release uruchom testy AC-01 poleceniem
+Po restore i buildzie Release uruchom testy OIDC i połączenia z Directory poleceniem
 
 ```bash
 dotnet test tests/Integration -c Release --no-build --filter FullyQualifiedName~Sportivo.Integration.Oidc
 ```
 
-Testcontainers uruchamia jednorazowy Keycloak z syntetycznym kontem.
+Testcontainers uruchamia jednorazowe kontenery Keycloak i PostgreSQL.
+Po jednym logowaniu PKCE test używa tego samego tokenu do odczytu
+członkostw z bazy po migracji Directory.
 Nie potrzeba Compose, ręcznego logowania ani własnych poświadczeń.
 [Zakres testów i ograniczenia](docs/plans/directory-access.md) opisują
 próbę na rzeczywistym potoku Host z trasami dodanymi wyłącznie przez testy. Pełny przebieg CI uruchamia te same testy.

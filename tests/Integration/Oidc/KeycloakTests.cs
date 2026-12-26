@@ -1,11 +1,19 @@
 using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.Playwright;
+using Sportivo.Directory;
+using Testcontainers.PostgreSql;
 using Xunit;
 
 namespace Sportivo.Integration.Oidc;
@@ -31,8 +39,21 @@ public class KeycloakTests
             .Build();
         await idp.StartAsync();
         var issuer = $"http://127.0.0.1:{idp.GetMappedPublicPort(8080)}/realms/fixture";
+        await using var postgres = new PostgreSqlBuilder(DirectoryTests.Image).Build();
+        await postgres.StartAsync();
+        var builder = BearerProbe.CreateBuilder(issuer, null, environment: "Development", allowHttp: true);
+        builder.Configuration["ConnectionStrings:Postgres"] = postgres.GetConnectionString();
+        var host = Program.Build(builder);
+        host.MapGet("/memberships", async (MembershipReader reader, CancellationToken ct) =>
+            new Memberships(await reader.ActiveAccountIdAsync(ct), await reader.ActiveClubIdsAsync(ct)))
+            .RequireAuthorization();
+        await using var api = await BearerProbe.Start(host, issuer);
+        await using var scope = host.Services.CreateAsyncScope();
+        var writer = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        await writer.Database.MigrateAsync();
+        Assert.Equal(["20261225091343_InitialDirectory"], await writer.Database.GetAppliedMigrationsAsync());
+
         var (access, identity) = await Login(issuer, password);
-        await using var api = await BearerProbe.Start(issuer, local: true);
         await api.Expect(access, HttpStatusCode.OK);
 
         // Give the ID token the same API audience so audience alone cannot explain the 401.
@@ -41,6 +62,69 @@ public class KeycloakTests
         var signature = access.LastIndexOf('.') + 1;
         var corrupted = access[..signature] + (access[signature] == 'A' ? 'B' : 'A') + access[(signature + 1)..];
         await api.Expect(corrupted, HttpStatusCode.Unauthorized);
+
+        using var client = host.GetTestClient();
+        foreach (var invalid in new[] { identity, corrupted })
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", invalid);
+            using var response = await client.GetAsync("/memberships");
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", access);
+        await CheckMemberships(client, writer, issuer);
+    }
+
+    private sealed record Memberships(Guid? AccountId, Guid[] Clubs);
+
+    private static async Task CheckMemberships(HttpClient client, DirectoryDbContext writer, string issuer)
+    {
+        async Task Expect(Guid? account, params Guid[] clubs)
+        {
+            var result = await client.GetFromJsonAsync<Memberships>("/memberships");
+            Assert.NotNull(result);
+            Assert.Equal(account, result.AccountId);
+            Assert.Equal(clubs.Order(), result.Clubs.Order());
+        }
+
+        await Expect(null);
+        Assert.False(await writer.Set<UserAccount>().AnyAsync());
+        Assert.False(await writer.Set<IdentityLink>().AnyAsync());
+        Assert.False(await writer.Set<ClubMembership>().AnyAsync());
+
+        // Link the exact imported realm user explicitly, independently of the request.
+        var p = Guid.NewGuid();
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var link = new IdentityLink(issuer, BearerProbe.Subject, p);
+        writer.AddRange(new UserAccount(p, true), link, new Club(a, true), new Club(b, true),
+            new ClubMembership(p, a, true), new ClubMembership(p, b, true));
+        await writer.SaveChangesAsync();
+        writer.ChangeTracker.Clear();
+        await Expect(p, a, b);
+
+        var memberships = writer.Set<ClubMembership>().Where(m => m.AccountId == p);
+        await using (var tx = await writer.Database.BeginTransactionAsync())
+        {
+            Assert.Equal(1, await memberships.Where(m => m.ClubId == a)
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsActive, false)));
+            await Expect(p, a, b);
+            await tx.CommitAsync();
+        }
+        await Expect(p, b);
+        var club = writer.Set<Club>().Where(c => c.Id == b);
+        Assert.Equal(1, await club.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false)));
+        await Expect(p);
+        Assert.Equal(1, await club.ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, true)));
+        await Expect(p, b);
+        Assert.Equal(1, await writer.Set<UserAccount>().Where(u => u.Id == p)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.IsActive, false)));
+        await Expect(null);
+
+        Assert.Equal(new UserAccount(p, false), await writer.Set<UserAccount>().SingleAsync());
+        Assert.Equal(link, await writer.Set<IdentityLink>().SingleAsync());
+        Assert.Equal(new ClubMembership(p, a, false), await memberships.SingleAsync(m => m.ClubId == a));
+        Assert.Equal(new ClubMembership(p, b, true), await memberships.SingleAsync(m => m.ClubId == b));
     }
 
     private static string RandomValue() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));

@@ -19,7 +19,7 @@ namespace Sportivo.Integration;
 
 public class DirectoryTests
 {
-    private const string Image = "postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325";
+    internal const string Image = "postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325";
     private const string Issuer = "https://fixture.invalid/Realm";
     private const string Subject = "Subject-P";
 

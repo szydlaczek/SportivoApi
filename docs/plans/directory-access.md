@@ -6,7 +6,7 @@
 2. W odrębnym procesie użyć syntetycznego realmu, testowego klienta i tymczasowych danych PostgreSQL. Przejść przez logowanie, HTTP i odrębne zakresy busa.
 3. Opisać [wyniki i braki](../research/directory-access.md) przy [kryteriach](../specifications/directory-access.md). W PR #3 CI sprawdzało regresję FND-01. Próba nie dodaje wymagań lokalnemu startowi API.
 
-## AC-01 · powtarzalny test w tests/Integration/Oidc
+## AC-01–03 · powtarzalny test w tests/Integration/Oidc
 
 [Instrukcja uruchomienia](../../README.md#izolowany-test-oidc). Testy uruchamiają `Program.Build` z rejestracją i middleware aplikacji na ASP.NET TestServer. Wyłącznie w testach dodajemy chroniony odczyt ICurrentActor oraz kontrolę pustego aktora przy braku uwierzytelnienia.
 
@@ -15,6 +15,27 @@
 | KeycloakTests | Testcontainers uruchamia przypięty digest Keycloak 26.8.4 na losowym porcie loopback. Playwright otwiera w Chromium logowanie publicznego klienta z wymaganym PKCE S256 i wyłączonym Direct Access Grants. Przechwytuje redirect, sprawdza adres, state i iss. Po wymianie kodu z verifier host pobiera metadane i klucze IdP. Prawdziwy access token daje 200 z dokładnym sub, zmieniony podpis i rzeczywisty ID token dają 401. Celowo oba tokeny mają audience API. |
 | BearerValidationTests | Osobny klucz RSA tylko w pamięci. Poprawnie podpisana próba kontrolna daje 200. Brak tokenu, zmiana issuer lub audience o ukośnik, wygasły lub brakujący exp, przyszły nbf, brakujący lub biały sub oraz typ ID dają 401. Daty ustawiono po obu stronach bieżącego czasu bez oczekiwania na wygaśnięcie. |
 | KeycloakConfigurationTests | Brak jednego z ustawień, pusty audience, query w issuer oraz niedozwolone HTTP zatrzymują rejestrację. |
+
+### KeycloakTests · jeden login i bieżące członkostwa
+
+[Uruchomienie testu OIDC](../../README.md#izolowany-test-oidc). Ten sam host
+obsługuje dwie chronione trasy testowe. Obie odrzucają ID token i zmieniony
+podpis (401). Test stosuje migrację Directory na czystym PostgreSQL
+przypiętym jak w DirectoryTests i sprawdza wpis historii. Trasa członkostw
+korzysta z właściwego MembershipReader w zakresie żądania.
+
+- AC-02. Przed powiązaniem wynik nie zawiera konta ani klubów. Tabele kont,
+  powiązań i członkostw są puste. Test jawnie przypisuje do P dokładny issuer
+  działającego realmu i sub użytkownika z importu, sprawdzone wcześniej przez host.
+- AC-03. Jeden access token daje identyfikatory P i A/B. Osobna transakcja
+  dezaktywuje członkostwo A. Przed zatwierdzeniem nadal widać A/B, potem tylko B.
+  Wyłączenie klubu B opróżnia listę, ponowna aktywacja przywraca B.
+  Wyłączenie P usuwa z wyniku konto i kluby. Test odczytuje końcowy stan
+  konta, powiązania i obu członkostw z bazy.
+
+To test wewnętrznego odczytu. Nie ustala publicznego kontraktu odpowiedzi
+dla braku powiązania lub wyłączonego konta. Nie sprawdza polityki Wolverine
+ani cofnięcia grantu.
 
 BearerValidationTests sprawdza również brak konfiguracji (401), błędny format, obcy podpis, niedozwolony algorytm, liczbowy i wielowartościowy sub, typ tokenu, ten sam sub przy dwóch issuerach i izolację równoległych żądań. Tylko testy syntetyczne podstawiają statyczne klucze zamiast discovery.
 
@@ -42,8 +63,8 @@ i nie zastępuje sprawdzenia grantu do konkretnej operacji.
 Oba testy używają obrazu PostgreSQL przypiętego digestem z Compose. To czysta
 instalacja i powtórzenie tej samej wersji. Nie sprawdzono aktualizacji ze
 starszego schematu, wycofania na danych użytkowych ani migracji na środowisku
-wdrożonym. Token testowy podpisano lokalnym RSA. Osobny test AC-01 nadal
-sprawdza Keycloak i PKCE. Projekcja testowa nie ustala odpowiedzi HTTP
+wdrożonym. W DirectoryTests token podpisano lokalnym RSA. Opisany wyżej
+KeycloakTests powtarza odczyt z rzeczywistym tokenem po PKCE. Projekcja testowa nie ustala odpowiedzi HTTP
 dla kont niepowiązanych lub wyłączonych. Nie dodano publicznego zapytania,
 polityki grantów ani zmian do Wolverine. Ryzykiem przed udostępnieniem
 pierwszej trasy jest uruchomienie bez migracji, którego nie wykrywa sonda

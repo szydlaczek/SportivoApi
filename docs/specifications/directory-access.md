@@ -1,6 +1,6 @@
 # FND-02 · Tożsamość i dostęp do klubu
 
-Status FND-02a obejmuje [research i eksperyment](../research/directory-access.md) oraz [plan](../plans/directory-access.md). Zatwierdzono Keycloak do logowania i Directory w API do kontroli uprawnień. Pierwszy etap Host i Platform obejmuje AC-01 i przekazanie dokładnej pary z AC-02. Drugi etap obejmuje trwałe powiązanie i wewnętrzny odczyt aktywnych członkostw z AC-02/03. Kontrakt HTTP listy i zasady wiązania kont pozostają propozycją. Źródła wymagań to STV-01/02 z [roadmapy](../ROADMAP.md), [model Directory & Access](../DOMAIN_MODEL.md) i [architektura](../ARCHITECTURE.md).
+Status FND-02a obejmuje [research i eksperyment](../research/directory-access.md) oraz [plan](../plans/directory-access.md). Zatwierdzono Keycloak do logowania i Directory w API do kontroli uprawnień. Pierwszy etap Host i Platform obejmuje AC-01 i przekazanie dokładnej pary z AC-02. Drugi etap obejmuje trwałe powiązanie i wewnętrzny odczyt aktywnych członkostw z AC-02/03. [Test po jednym logowaniu PKCE](../plans/directory-access.md) łączy AC-01 z odczytem wewnętrznym AC-02/03 na PostgreSQL po migracji. Kontrakt HTTP listy i zasady wiązania kont pozostają propozycją. Źródła wymagań to STV-01/02 z [roadmapy](../ROADMAP.md), [model Directory & Access](../DOMAIN_MODEL.md) i [architektura](../ARCHITECTURE.md).
 
 Jako osoba aktywna w kilku klubach chcę zobaczyć swoje kluby i wykonać operację tylko tam, gdzie nadal mam do niej dostęp. Jako administrator klubu chcę, by cofnięcie dostępu obowiązywało przy kolejnej decyzji, również w otwartej sesji.
 
