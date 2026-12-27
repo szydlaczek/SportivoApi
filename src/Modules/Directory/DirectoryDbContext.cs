@@ -11,6 +11,15 @@ internal sealed class DirectoryDbContext(DbContextOptions<DirectoryDbContext> op
 {
     internal const string Schema = "directory";
 
+    internal async Task<bool> HasCurrentMigrationHistoryAsync(CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        var expected = Database.GetMigrations().Order(StringComparer.Ordinal).ToArray();
+        var applied = await Database.GetAppliedMigrationsAsync(cancellation);
+        return expected.Length > 0 &&
+            expected.SequenceEqual(applied.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+    }
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.HasDefaultSchema(Schema);

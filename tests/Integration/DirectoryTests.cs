@@ -26,6 +26,73 @@ public class DirectoryTests
     private sealed record Actor(ExternalIdentity? Identity) : ICurrentActor;
 
     [Fact]
+    public async Task Migration_history_must_match_directory_exactly_without_writes()
+    {
+        await using var postgres = new PostgreSqlBuilder(Image).Build();
+        await postgres.StartAsync();
+        var builder = BearerProbe.CreateBuilder(null, null, audience: null);
+        builder.Configuration["ConnectionStrings:Postgres"] = postgres.GetConnectionString();
+        await using var host = Program.Build(builder);
+        await using var scope = host.Services.CreateAsyncScope();
+        var reader = scope.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        await reader.Database.OpenConnectionAsync();
+        await reader.Database.ExecuteSqlRawAsync("SET default_transaction_read_only = on");
+
+        await using var setup = host.Services.CreateAsyncScope();
+        var db = setup.ServiceProvider.GetRequiredService<DirectoryDbContext>();
+        Task<bool> HasSchema() => db.Database.SqlQueryRaw<bool>("""
+            SELECT EXISTS (SELECT FROM pg_namespace WHERE nspname = 'directory') AS "Value"
+            """).SingleAsync();
+
+        Assert.False(await HasSchema());
+        Assert.False(await reader.HasCurrentMigrationHistoryAsync(default));
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE public."__EFMigrationsHistory" ("MigrationId" text PRIMARY KEY, "ProductVersion" text);
+            INSERT INTO public."__EFMigrationsHistory" VALUES ('20261225091343_InitialDirectory', '10.0.16');
+            """);
+        Assert.False(await reader.HasCurrentMigrationHistoryAsync(default));
+        Assert.False(await HasSchema());
+
+        await db.Database.MigrateAsync();
+        var account = new UserAccount(Guid.NewGuid(), true);
+        db.Add(account);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
+        async Task Check(bool expected)
+        {
+            var before = await db.Database.GetAppliedMigrationsAsync();
+            Assert.Equal(expected, await reader.HasCurrentMigrationHistoryAsync(default));
+            Assert.Equal(before, await db.Database.GetAppliedMigrationsAsync());
+            Assert.Equal(account, await db.Set<UserAccount>().AsNoTracking().SingleAsync());
+        }
+
+        await Check(true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            reader.HasCurrentMigrationHistoryAsync(new CancellationToken(canceled: true)));
+
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO directory."__EFMigrationsHistory" VALUES ('20990101000000_Future', '10.0.16')
+            """);
+        await Check(false);
+        await db.Database.ExecuteSqlRawAsync("""DELETE FROM directory."__EFMigrationsHistory" """);
+        await Check(false);
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO directory."__EFMigrationsHistory" SELECT lower("MigrationId"), "ProductVersion"
+            FROM public."__EFMigrationsHistory"
+            """);
+        await Check(false);
+        await db.Database.ExecuteSqlRawAsync("""
+            DELETE FROM directory."__EFMigrationsHistory";
+            INSERT INTO directory."__EFMigrationsHistory" SELECT * FROM public."__EFMigrationsHistory";
+            """);
+        await Check(true);
+
+        await postgres.StopAsync();
+        await Assert.ThrowsAnyAsync<Npgsql.NpgsqlException>(() => reader.HasCurrentMigrationHistoryAsync(default));
+    }
+
+    [Fact]
     public async Task Idempotent_sql_preserves_data_and_enforces_exact_external_links()
     {
         await using var postgres = new PostgreSqlBuilder(Image).Build();

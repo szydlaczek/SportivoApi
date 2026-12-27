@@ -60,7 +60,7 @@ i nie zastępuje sprawdzenia grantu do konkretnej operacji.
 | Idempotent_sql_preserves_data_and_enforces_exact_external_links | SQL wygenerowany z migracji na czystym PostgreSQL, zgodność modelu z migawką, ponowna aplikacja po zasianiu danych, odrębny schemat historii i jeden wpis. Tożsamości o różnym issuer lub wielkości liter wskazują inne konto. Dokładny duplikat na innym koncie odrzuca PostgreSQL (23505). Kontrola kolumn tekstowych wyklucza dodatkowe pole na token. |
 | Verified_actor_sees_only_active_memberships_after_commit_with_the_same_jwt | Drugi czysty kontener, rzeczywista rejestracja Program.Build, dwukrotne MigrateAsync i testowa projekcja przez JWT Bearer. P widzi A/B, Q nie ma członkostw. Nieznana tożsamość nie tworzy danych. W bazie pozostają wyłącznie oczekiwane pary. Niezależna transakcja dezaktywuje członkostwo A. Ten sam JWT daje A/B przed commit i tylko B po nim. Odczyt po ClubId sprawdza też nieznany klub, nieaktywne konto i klub. |
 
-Oba testy używają obrazu PostgreSQL przypiętego digestem z Compose. To czysta
+Testy Directory używają obrazu PostgreSQL przypiętego digestem z Compose. To czysta
 instalacja i powtórzenie tej samej wersji. Nie sprawdzono aktualizacji ze
 starszego schematu, wycofania na danych użytkowych ani migracji na środowisku
 wdrożonym. W DirectoryTests token podpisano lokalnym RSA. Opisany wyżej
@@ -68,7 +68,25 @@ KeycloakTests powtarza odczyt z rzeczywistym tokenem po PKCE. Projekcja testowa 
 dla kont niepowiązanych lub wyłączonych. Nie dodano publicznego zapytania,
 polityki grantów ani zmian do Wolverine. Ryzykiem przed udostępnieniem
 pierwszej trasy jest uruchomienie bez migracji, którego nie wykrywa sonda
-łączności. Potrzebna będzie osobna kontrola wersji przy wdrożeniu.
+łączności. Sposób wywołania kontroli przy wdrożeniu pozostaje do ustalenia.
+
+### Kontrola historii migracji Directory
+
+Wewnętrzna metoda `DirectoryDbContext.HasCurrentMigrationHistoryAsync`
+porównuje identyfikatory migracji z assembly z wpisami w
+`directory."__EFMigrationsHistory"` w bieżącym zakresie DI. Wymaga niepustego
+zestawu oczekiwanych migracji i dokładnej zgodności identyfikatorów, łącznie
+z wielkością liter. Przekazuje anulowanie i błędy połączenia do wywołującego.
+Host nie wywołuje jej przy starcie ani z sond. Readiness nadal wykonuje `SELECT 1`.
+
+[Uruchomienie DirectoryTests](../../README.md#directory-i-migracja).
+Test `Migration_history_must_match_directory_exactly_without_writes` używa
+sesji PostgreSQL tylko do odczytu i osobnej sesji do zmian. Sprawdza brak
+schematu, historię w public, rzeczywistą migrację, dodatkowy wpis, pustą
+historię, zmianę wielkości liter, przywrócenie zgodności, anulowanie
+i zatrzymanie bazy. Porównuje stan schematu, wpisy historii i konto
+kontrolne przed odczytem i po nim. Zgodność identyfikatorów nie potwierdza
+integralności tabel, możliwości wycofania migracji ani gotowości produkcyjnej.
 
 ## AC-02–07 · izolacja klubów w tests/Integration/Clubs
 
